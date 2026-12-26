@@ -1,0 +1,95 @@
+﻿# Local secrets: dotenv, Streamlit, and AWS credentials
+.env
+.env.*
+!.env.example
+.envrc
+.streamlit/secrets.toml
+.aws/
+*.pem
+*.key
+.pypirc
+
+# Python bytecode and native build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Local Python environments
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+.venv/
+llmopsrag/
+
+# Python packaging and build output
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Test, coverage, and tool caches
+.deepeval/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+nosetests.xml
+.hypothesis/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pyre/
+.pytype/
+dmypy.json
+.dmypy.json
+
+# Jupyter and IPython output
+.ipynb_checkpoints/
+profile_default/
+ipython_config.py
+
+# Generated runtime data
+# saved-embeddings/ is intentionally tracked with the project for DagsHub runs.
+mlruns/
+mlflow.db*
+mlartifacts/
+data/evaluation/goldens/.golden_generation_progress.json
+data/evaluation/goldens/.golden_generation_progress.tmp
+reports/evaluation_results/.test_run.lock
+chroma/
+chroma_db/
+logs/
+*.log
+
+# Common editor and OS output
+.DS_Store
+tempCodeRunnerFile.py
+
+# AWS deployment build output
+.aws-sam/
+cdk.out/
+.serverless/
+.terraform/
+*.tfstate
+*.tfstate.*
+
+# Personal notes kept out of the repository
+PROJECT_NOTES.txt

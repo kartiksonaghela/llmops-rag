@@ -1,0 +1,48 @@
+experiment:
+  name: llmops-rag
+
+rag_app:
+  prompt_name: rag_app_system_prompt
+  prompt_label: staging
+  llm: gpt-5-mini
+  embedding_model: text-embedding-3-small
+  embedding_dimensions: 1024
+  chunk_size: 300
+  chunk_overlap: 30
+  tokenizer_encoding: o200k_base
+  collection_name: rag_demo
+  search_type: similarity
+  k: 3
+
+golden_dataset:
+  dataset_model: gpt-5.4-mini
+  max_goldens_per_context: 1
+  filename: golden_dataset_final
+  filtration:
+    threshold: 0.6
+    max_quality_retries: 2
+    critic_model: gpt-5-mini
+  evolution:
+    num_evolutions: 2
+    types:
+      multicontext: 0.1
+      concretizing: 0.3
+      constrained: 0.4
+      comparative: 0.2
+  context:
+    critic_model: gpt-5.4-mini
+    max_contexts_per_document: 1
+    quality_threshold: 0.7
+    max_retries: 2
+    chunk_size: 300
+    chunk_overlap: 30
+
+evaluation_dataset:
+  filename: evaluation_dataset_final
+
+evaluation:
+  judge_model: gpt-5.4-mini
+  throttle_value: 3
+  max_concurrent: 1
+  results_dir: evaluation_results
+  report_dir: evaluation_report
