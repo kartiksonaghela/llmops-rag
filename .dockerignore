@@ -1,0 +1,14 @@
+.git/
+.venv/
+llmopsrag/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+saved-embeddings/
+data/processed/
+data/evaluation/
+reports/
+.pytest_cache/
+.ruff_cache/

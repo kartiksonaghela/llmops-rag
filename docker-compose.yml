@@ -1,0 +1,36 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+      secrets:
+        - aicredits_api_key
+    image: llmops-rag-api:latest
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.frontend
+    image: llmops-rag-frontend:latest
+    ports:
+      - "8501:8501"
+    env_file:
+      - .env
+    environment:
+      API_BASE_URL: http://api:8000
+      SESSIONS_FILE_PATH: /app/data/sessions.json
+    volumes:
+      - frontend_sessions:/app/data
+    depends_on:
+      - api
+
+secrets:
+  aicredits_api_key:
+    environment: AICREDITS_API_KEY
+
+volumes:
+  frontend_sessions:
