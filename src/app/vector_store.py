@@ -15,6 +15,7 @@ from src.app.clients import REPO_ROOT, app_params, logger
 
 PROCESSED_TRANSCRIPTS_DIR = REPO_ROOT / "data" / "processed"
 VECTOR_STORE_DIR = REPO_ROOT / "saved-embeddings"
+CHROMA_UPSERT_BATCH_SIZE = 1000
 
 embedder = OpenAIEmbeddings(
     model=app_params.embedding_model,
@@ -100,7 +101,20 @@ def upsert_documents(chunk_size: int, chunk_overlap: int) -> dict:
             to_embed_ids.append(chunk_id)
 
     if to_embed_chunks:
-        vs.add_documents(to_embed_chunks, ids=to_embed_ids)
+        total_chunks = len(to_embed_chunks)
+        total_batches = (total_chunks + CHROMA_UPSERT_BATCH_SIZE - 1) // CHROMA_UPSERT_BATCH_SIZE
+        for batch_number, start in enumerate(
+            range(0, total_chunks, CHROMA_UPSERT_BATCH_SIZE), start=1
+        ):
+            end = start + CHROMA_UPSERT_BATCH_SIZE
+            vs.add_documents(to_embed_chunks[start:end], ids=to_embed_ids[start:end])
+            logger.info(
+                "Upserted Chroma batch %s/%s (%s/%s chunks)",
+                batch_number,
+                total_batches,
+                min(end, total_chunks),
+                total_chunks,
+            )
 
     logger.info(
         "Transcript upsert: scanned %s files, embedded %s new/changed chunks, "
