@@ -10,6 +10,7 @@ from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 from langfuse import get_client
 from langgraph.graph import END, START, StateGraph
+from openai import ContentFilterFinishReasonError
 
 from src.app.clients import app_params, llm
 from src.app.guardrails import validate_input, validate_output, validate_retrieval
@@ -81,6 +82,15 @@ def input_guardrail_node(state: GuardrailedRAGState) -> dict:
     query = state["query"]
     try:
         outcome = asyncio.run(validate_input(query))
+    except ContentFilterFinishReasonError:
+        logger.error("[input_guardrail] model content filter rejected a check")
+        return {
+            "guardrail_status": "exception",
+            "guardrail_stage": "input",
+            "guardrail_message": (
+                "The input safety check was blocked by the model provider."
+            ),
+        }
     except ValidationError as error:
         logger.error("[input_guardrail] exception: %s", error)
         return {
