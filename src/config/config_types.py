@@ -23,6 +23,8 @@ class RagAppConfig(StrictConfig):
     collection_name: str
     search_type: str
     k: int
+    contextual_compression: bool
+    compression_llm: str
 
 
 class FiltrationConfig(StrictConfig):

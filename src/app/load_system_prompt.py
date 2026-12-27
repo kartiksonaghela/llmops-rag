@@ -1,4 +1,4 @@
-"""Check that the configured Langfuse prompt can be fetched."""
+"""Print the latest RAG prompt version stored in Langfuse."""
 
 from dotenv import load_dotenv
 from langfuse import get_client
@@ -15,12 +15,13 @@ def check_system_prompt() -> None:
     system_prompt = langfuse.get_prompt(
         name=rag_params["prompt_name"],
         type="text",
-        label=rag_params["prompt_label"],
+        label="latest",
     )
 
-    print(f"Loaded prompt: {rag_params['prompt_name']}")
-    print(f"Label: {rag_params['prompt_label']}")
-    print(f"Version: {system_prompt.version}")
+    print(system_prompt.version)
+    print(system_prompt.prompt)
+    print(system_prompt.config)
+    print(system_prompt.labels)
     langfuse.flush()
 
 

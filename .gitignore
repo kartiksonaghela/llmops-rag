@@ -74,10 +74,12 @@ mlartifacts/
 data/evaluation/goldens/.golden_generation_progress.json
 data/evaluation/goldens/.golden_generation_progress.tmp
 reports/evaluation_results/.test_run.lock
+.experiment_pipeline.lock
 chroma/
 chroma_db/
 logs/
 *.log
+sessions.json
 
 # Common editor and OS output
 .DS_Store

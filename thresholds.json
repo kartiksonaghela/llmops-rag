@@ -1,0 +1,12 @@
+{
+    "noise_thresholds": {
+        "Contextual Recall": 0.0,
+        "Contextual Precision": 0.0,
+        "Answer Relevancy": 0.014142135623730963,
+        "Faithfulness": 0.0,
+        "Contextual Relevancy": 0.0,
+        "answer correctness ": 0.007071067811865403,
+        "simple explanation ": 0.021213203435596444
+    },
+    "historical_thresholds": null
+}

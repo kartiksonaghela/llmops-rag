@@ -11,11 +11,7 @@ load_dotenv(PROJECT_ROOT / ".env")
 
 def create_system_prompt() -> None:
     rag_params = params_config["rag_app"]
-    system_prompt_text = """You are a helpful assistant. Answer the user query
-based on the given context only. If you do not know the answer
-say I don't know. Do not add any preamble to the response.
-Always try to answer in simple language. Make sure your answer sticks to the input and the available context,
-and is factually correct."""
+    system_prompt_text = """You are an assistant. Answer each question using the transcript context and your general knowledge. If the context does not have a clear answer, make a likely guess. Include a thorough response with any related details."""
 
     langfuse = get_client()
     created_prompt = langfuse.create_prompt(

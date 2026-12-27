@@ -44,6 +44,7 @@ def load_and_clean_transcripts(original_dir: Path | str,
 
 
 if __name__ == "__main__":
-    project_root = Path(__file__).resolve().parents[1]
-    load_and_clean_transcripts(project_root / "data" / "raw",
-                               project_root / "data" / "processed")
+    REPO_ROOT = Path(__file__).resolve().parent.parent
+
+    load_and_clean_transcripts(REPO_ROOT / "data" / "raw",
+                               REPO_ROOT / "data" / "processed")

@@ -1,0 +1,167 @@
+name: RAG CI Pipeline
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - params.yaml
+  workflow_dispatch:
+
+# DagsHub stage tags are shared state; keep runs from overlapping.
+concurrency:
+  group: llmops-rag-ci
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  experiment:
+    name: Rebuild vector store and run experiment
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      AICREDITS_API_KEY: ${{ secrets.AICREDITS_API_KEY }}
+      DAGSHUB_REPO_OWNER: kbs.kartik
+      DAGSHUB_REPO_NAME: llmops-rag
+      MLFLOW_TRACKING_USERNAME: ${{ secrets.MLFLOW_TRACKING_USERNAME }}
+      MLFLOW_TRACKING_PASSWORD: ${{ secrets.MLFLOW_TRACKING_PASSWORD }}
+      LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+      LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+      LANGFUSE_BASE_URL: https://us.cloud.langfuse.com
+      DEEPEVAL_TELEMETRY_OPT_OUT: "YES"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Rebuild vector store against current params
+        run: uv run python -m src.experiment.ci_rebuild_vector_store
+
+      - name: Run experiment pipeline
+        run: uv run python -m src.experiment.execute_experiment_pipeline
+
+      - name: Show new challenger run
+        if: success()
+        run: |
+          echo "### New challenger run" >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          tail -n 6 historical_runs.json >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+  regression-test:
+    name: Regression gate
+    needs: experiment
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DAGSHUB_REPO_OWNER: kbs.kartik
+      DAGSHUB_REPO_NAME: llmops-rag
+      MLFLOW_TRACKING_USERNAME: ${{ secrets.MLFLOW_TRACKING_USERNAME }}
+      MLFLOW_TRACKING_PASSWORD: ${{ secrets.MLFLOW_TRACKING_PASSWORD }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Run regression gate
+        id: regression
+        run: uv run pytest tests/test_regression.py -v
+
+      - name: Reject challenger on regression failure
+        if: always() && steps.regression.outcome == 'failure'
+        run: uv run python -m src.experiment.reject_challenger
+
+  promotion-test:
+    name: Promotion gate
+    needs: regression-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DAGSHUB_REPO_OWNER: kbs.kartik
+      DAGSHUB_REPO_NAME: llmops-rag
+      MLFLOW_TRACKING_USERNAME: ${{ secrets.MLFLOW_TRACKING_USERNAME }}
+      MLFLOW_TRACKING_PASSWORD: ${{ secrets.MLFLOW_TRACKING_PASSWORD }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Run promotion gate
+        id: promotion
+        run: uv run pytest tests/test_promotion.py -v
+
+      - name: Reject challenger on promotion failure
+        if: always() && steps.promotion.outcome == 'failure'
+        run: uv run python -m src.experiment.reject_challenger
+
+  promote:
+    name: Promote challenger to champion
+    needs: promotion-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DAGSHUB_REPO_OWNER: kbs.kartik
+      DAGSHUB_REPO_NAME: llmops-rag
+      MLFLOW_TRACKING_USERNAME: ${{ secrets.MLFLOW_TRACKING_USERNAME }}
+      MLFLOW_TRACKING_PASSWORD: ${{ secrets.MLFLOW_TRACKING_PASSWORD }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d
+        with:
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Promote challenger
+        run: |
+          set -o pipefail
+          echo '### Promotion result' >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          uv run python -m src.experiment.promote_challenger | tee -a "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
