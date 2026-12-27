@@ -1,18 +1,21 @@
 experiment:
   name: llmops-rag
 
+# Weak baseline configuration for the initial CI workflow run.
 rag_app:
   prompt_name: rag_app_system_prompt
   prompt_label: staging
   llm: gpt-5-mini
   embedding_model: text-embedding-3-small
-  embedding_dimensions: 1024
-  chunk_size: 300
-  chunk_overlap: 30
+  embedding_dimensions: 1536
+  chunk_size: 60
+  chunk_overlap: 10
   tokenizer_encoding: o200k_base
-  collection_name: rag_demo
+  collection_name: rag_baseline_small_60_10_1536
   search_type: similarity
   k: 3
+  contextual_compression: false
+  compression_llm: gpt-5-mini
 
 golden_dataset:
   dataset_model: gpt-5.4-mini
