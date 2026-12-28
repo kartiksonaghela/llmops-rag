@@ -1,0 +1,45 @@
+version: 0.0
+os: linux
+
+files:
+  - source: docker-compose.yml
+    destination: /opt/rag-app
+  - source: scripts/
+    destination: /opt/rag-app/scripts
+
+permissions:
+  - object: /opt/rag-app
+    pattern: "**"
+    owner: ubuntu
+    group: ubuntu
+    mode: "644"
+    type:
+      - file
+  - object: /opt/rag-app/scripts
+    pattern: "**"
+    owner: root
+    group: root
+    mode: "755"
+    type:
+      - file
+
+hooks:
+  ApplicationStop:
+    - location: scripts/application_stop.sh
+      timeout: 120
+      runas: root
+
+  BeforeInstall:
+    - location: scripts/before_install.sh
+      timeout: 600
+      runas: root
+
+  ApplicationStart:
+    - location: scripts/application_start.sh
+      timeout: 300
+      runas: root
+
+  ValidateService:
+    - location: scripts/validate_service.sh
+      timeout: 600
+      runas: root

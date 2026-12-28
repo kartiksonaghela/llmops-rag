@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+HEALTH_URL="http://127.0.0.1:8000/health/dependencies"
+COMPOSE_FILE="/opt/rag-app/docker-compose.yml"
+ATTEMPTS=10
+SLEEP_SECONDS=15
+
+for ((attempt = 1; attempt <= ATTEMPTS; attempt++)); do
+  if RESPONSE="$(curl --fail --silent --show-error --max-time 10 "${HEALTH_URL}")"; then
+    if printf '%s' "${RESPONSE}" | jq -e '.overall_health == "healthy"' >/dev/null; then
+      echo "API dependency health check passed."
+      exit 0
+    fi
+  fi
+  echo "Health check ${attempt}/${ATTEMPTS} not ready yet."
+  sleep "${SLEEP_SECONDS}"
+done
+
+echo "API failed the dependency health check; recent container logs:" >&2
+docker compose -f "${COMPOSE_FILE}" logs --tail=100 >&2 || true
+exit 1
