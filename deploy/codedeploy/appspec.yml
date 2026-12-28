@@ -4,24 +4,14 @@ os: linux
 files:
   - source: docker-compose.yml
     destination: /opt/rag-app
-  - source: scripts/
-    destination: /opt/rag-app/scripts
+
+file_exists_behavior: OVERWRITE
 
 permissions:
-  - object: /opt/rag-app
-    pattern: "**"
+  - object: /opt/rag-app/docker-compose.yml
     owner: ubuntu
     group: ubuntu
     mode: "644"
-    type:
-      - file
-  - object: /opt/rag-app/scripts
-    pattern: "**"
-    owner: root
-    group: root
-    mode: "755"
-    type:
-      - file
 
 hooks:
   ApplicationStop:
