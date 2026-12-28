@@ -14,6 +14,9 @@ env:
   AWS_REGION: ap-south-1
   ECR_API_REPOSITORY: llmops-rag-api
   ECR_FRONTEND_REPOSITORY: llmops-rag-frontend
+  DEPLOY_BUCKET: llmops-rag-codedeploy
+  CODEDEPLOY_APP: llmops-rag
+  CODEDEPLOY_GROUP: llmops-rag-dg
 
 jobs:
   build-and-push:
@@ -21,6 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     timeout-minutes: 30
+
     steps:
       - name: Check out the promoted commit
         uses: actions/checkout@v7
@@ -73,3 +77,62 @@ jobs:
           tags: |
             ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_FRONTEND_REPOSITORY }}:${{ steps.vars.outputs.sha }}
             ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_FRONTEND_REPOSITORY }}:latest
+
+  deploy:
+    name: Deploy to EC2 with CodeDeploy
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out the promoted commit
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Assemble CodeDeploy revision bundle
+        run: |
+          set -euo pipefail
+          mkdir -p bundle/scripts
+          cp deploy/codedeploy/appspec.yml bundle/
+          cp deploy/codedeploy/docker-compose.yml bundle/
+          cp deploy/codedeploy/scripts/*.sh bundle/scripts/
+          chmod +x bundle/scripts/*.sh
+
+      - name: Upload revision to S3
+        id: revision
+        run: |
+          set -euo pipefail
+          SHA="${{ github.event.workflow_run.head_sha || github.sha }}"
+          KEY="llmops-rag/${SHA}.zip"
+          (cd bundle && zip -qr ../revision.zip .)
+          aws s3 cp revision.zip "s3://${DEPLOY_BUCKET}/${KEY}"
+          echo "key=${KEY}" >> "$GITHUB_OUTPUT"
+
+      - name: Create CodeDeploy deployment
+        id: deployment
+        run: |
+          set -euo pipefail
+          DEPLOYMENT_ID=$(aws deploy create-deployment \
+            --application-name "$CODEDEPLOY_APP" \
+            --deployment-group-name "$CODEDEPLOY_GROUP" \
+            --deployment-config-name CodeDeployDefault.OneAtATime \
+            --s3-location "bucket=${DEPLOY_BUCKET},key=${{ steps.revision.outputs.key }},bundleType=zip" \
+            --file-exists-behavior OVERWRITE \
+            --description "CD ${{ github.event.workflow_run.head_sha || github.sha }}" \
+            --query deploymentId \
+            --output text)
+          echo "deployment_id=${DEPLOYMENT_ID}" >> "$GITHUB_OUTPUT"
+          echo "Created CodeDeploy deployment ${DEPLOYMENT_ID}"
+
+      - name: Wait for deployment to succeed
+        run: |
+          aws deploy wait deployment-successful \
+            --deployment-id "${{ steps.deployment.outputs.deployment_id }}"
